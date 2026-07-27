@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinguoKids: The Word Quest</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&family=Bubblegum+Sans&family=Fredoka+One&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --p-color: #6366f1;
+            --s-color: #f43f5e;
+            --bg-color: #f5f3ff;
+            /* Paleta de Colores de Chocolate */
+            --choco-dark: #3e2723;
+            --choco-mid: #5d4037;
+            --choco-light: #8d6e63;
+            --choco-gold: #d4a373;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            overflow-x: hidden;
+            user-select: none;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path fill="%23f59e0b" stroke="white" stroke-width="1.5" d="M12 2l2.4 7.4h7.6l-6 4.6 2.3 7.4-6.3-4.8-6.3 4.8 2.3-7.4-6-4.6h7.6z"/></svg>') 16 16, auto;
+        }
+        
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: radial-gradient(rgba(99, 102, 241, 0.05) 2px, transparent 2px);
+            background-size: 30px 30px;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        button, .cursor-pointer {
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path fill="%23ec4899" stroke="white" stroke-width="1.5" d="M12 2l2.4 7.4h7.6l-6 4.6 2.3 7.4-6.3-4.8-6.3 4.8 2.3-7.4-6-4.6h7.6z"/></svg>') 16 16, pointer !important;
+        }
+
+        .font-game { font-family: 'Bubblegum Sans', cursive; }
+        .font-bold-game { font-family: 'Fredoka One', cursive; }
+
+        .btn-bounce {
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 8px 0px rgba(0,0,0,0.1);
+        }
+        .btn-bounce:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0px rgba(0,0,0,0.1);
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 4px solid white;
+            border-radius: 40px;
+        }
+
+        .cursor-pointer.glass {
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s ease;
+        }
+        .cursor-pointer.glass:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(99, 102, 241, 0.15), inset 0 0 15px rgba(255,255,255,0.8);
+        }
+        
+        .auto-play-highlight {
+            transform: scale(1.15) !important;
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.6), inset 0 0 20px rgba(255,255,255,1) !important;
+            border-color: #6366f1 !important;
+            z-index: 20;
+        }
+
+        .wrong-highlight {
+            background-color: #fef08a !important; 
+            border-color: #eab308 !important;
+            animation: pulse-yellow 2s infinite;
+        }
+
+        @keyframes pulse-yellow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.4); }
+            50% { box-shadow: 0 0 20px 10px rgba(234, 179, 8, 0.2); }
+        }
+
+        .modal-overlay {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(4px);
+        }
+
+        .sparkle {
+            position: absolute;
+            pointer-events: none;
+            background: white;
+            border-radius: 50%;
+            animation: sparkleAnim 0.8s ease-out forwards;
+            z-index: 100;
+        }
+
+        @keyframes sparkleAnim {
+            0% { transform: translate(-50%, -50%) scale(0) rotate(0deg); opacity: 1; }
+            100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.5) rotate(180deg); opacity: 0; }
+        }
+
+        .map-path {
+            stroke-dasharray: 10;
+            animation: dash 5s linear infinite;
+            filter: drop-shadow(0px 0px 8px rgba(99, 102, 241, 0.6));
+        }
+        @keyframes dash { to { stroke-dashoffset: -100; } }
+
+        .robot-talking img, .group img, .robot-container img {
+            animation: robotBlink 4s infinite;
+        }
+
+        @keyframes robotBlink {
+            0%, 45%, 55%, 100% { clip-path: inset(0 0 0 0); }
+            50% { clip-path: inset(25% 0 25% 0); } 
+        }
+
+        .is-talking img {
+            animation: mouthMove 0.25s infinite alternate ease-in-out, robotBlink 4s infinite;
+        }
+
+        @keyframes mouthMove {
+            from { transform: scaleY(1); }
+            to { transform: scaleY(0.9); } 
+        }
+
+        .robot-default-pos {
+            position: fixed;
+            bottom: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 60;
+        }
+
+        .robot-spelling-pos {
+            position: relative !important;
+            bottom: auto !important;
+            left: auto !important;
+            transform: none !important;
+            margin: 20px auto 0 auto;
+            z-index: 10;
+        }
+
+        .bg-bubbles {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .bubble {
+            position: absolute;
+            bottom: -100px;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            animation: floatUp 15s infinite ease-in;
+            box-shadow: inset 0 0 10px rgba(255,255,255,0.8);
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-120vh) rotate(360deg); opacity: 0; }
+        }
+
+        .floating-feedback {
+            position: fixed;
+            font-family: 'Fredoka One', cursive;
+            font-size: 3.5rem;
+            color: #fde047;
+            text-shadow: 0px 4px 0px #d97706, 0px 0px 15px rgba(255,255,255,0.9);
+            z-index: 9999;
+            pointer-events: none;
+            animation: floatFeedback 1.5s forwards cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes floatFeedback {
+            0% { transform: translate(-50%, 0) scale(0.5) rotate(-10deg); opacity: 0; }
+            20% { transform: translate(-50%, -30px) scale(1.2) rotate(5deg); opacity: 1; }
+            80% { transform: translate(-50%, -60px) scale(1) rotate(0deg); opacity: 1; }
+            100% { transform: translate(-50%, -90px) scale(0.8); opacity: 0; }
+        }
+
+        .magic-trail {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #a78bfa;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            animation: trailFade 0.6s linear forwards;
+            box-shadow: 0 0 10px #818cf8;
+        }
+        @keyframes trailFade {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(0.1) translateY(20px); opacity: 0; }
+        }
+
+        .phrase-card {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+        }
+        .phrase-card:hover {
+            transform: scale(1.03);
+            border-color: #818cf8;
+        }
+        .highlight-word {
+            font-size: 1.4em;
+            font-weight: 900;
+            color: #4f46e5;
+            display: inline-block;
+            margin: 0 4px;
+            text-transform: uppercase;
+            text-shadow: 1px 1px 0px rgba(255,255,255,0.8);
+        }
+
+        /* Estilo Naranja Cálido / Ámbar para Pantalla de Inicio */
+        #onboarding {
+            background: radial-gradient(circle at center, #c2410c 0%, #1a0800 100%);
+            box-shadow: inset 0 0 120px rgba(0,0,0,0.85);
+        }
+        .choco-title {
+            color: #fff7ed;
+            text-shadow: 0 4px 12px rgba(0,0,0,0.6), 0 0 25px rgba(249, 115, 22, 0.7);
+        }
+        .choco-subtitle {
+            color: #ffedd5;
+        }
+        .hero-label-blue { color: #93c5fd; }
+        .hero-label-pink { color: #f9a8d4; }
+
+        @keyframes ufoFlySuccess {
+            0% { transform: translate(50vw, 110vh) scale(0.5) rotate(0deg); opacity: 0; }
+            20% { transform: translate(50vw, 60vh) scale(1.5) rotate(-15deg); opacity: 1; }
+            40% { transform: translate(45vw, 55vh) scale(1.5) rotate(15deg); }
+            100% { transform: translate(120vw, -20vh) scale(0.3) rotate(45deg); opacity: 0; }
+        }
+        @keyframes ufoCrashErratic {
+            0% { transform: translate(-20vw, -20vh) scale(1) rotate(0deg); opacity: 1; }
+            15% { transform: translate(15vw, 10vh) scale(1.2) rotate(60deg); }
+            35% { transform: translate(25vw, 5vh) scale(1.1) rotate(-110deg); }
+            55% { transform: translate(40vw, 30vh) scale(1.3) rotate(220deg); }
+            75% { transform: translate(35vw, 25vh) scale(1.2) rotate(310deg); }
+            100% { transform: translate(50vw, 50vh) scale(1.6) rotate(480deg); opacity: 1; }
+        }
+        .animate-shake {
+            animation: screenShake 0.6s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes screenShake {
+            10%, 90% { transform: translate3d(-4px, 0, 0); }
+            20%, 80% { transform: translate3d(6px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-10px, 0, 0); }
+            40%, 60% { transform: translate3d(10px, 0, 0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- HUD (Panel de Control de Usuario) -->
+    <div class="fixed top-0 left-0 right-0 p-4 z-50 flex justify-between items-start pointer-events-none">
+        <div class="flex flex-col gap-2 pointer-events-auto">
+            <div class="glass px-6 py-2 flex items-center gap-3 shadow-xl">
+                <span class="text-3xl">💎</span>
+                <span id="stars-count" class="text-2xl font-bold-game text-indigo-600">0</span>
+            </div>
+        </div>
+
+        <div class="flex flex-col items-end gap-2 pointer-events-auto">
+            <div class="flex items-center gap-2">
+                <span id="hud-username" class="glass px-5 py-3 font-bold-game text-indigo-600 shadow-xl hidden bg-white text-sm uppercase"></span>
+                <button onclick="showSection('map')" class="glass p-4 btn-bounce bg-white">
+                    <span class="text-2xl">🏠</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EL ROBOT (Leo/Mia Guía del Juego) -->
+    <div id="mission-toast" class="robot-default-pos animate__animated animate__fadeInUp flex flex-col items-center gap-2 pointer-events-none">
+        <p class="bg-white/90 px-4 py-2 rounded-2xl border-2 border-indigo-200 text-xs font-bold text-indigo-800 uppercase shadow-lg text-center max-w-[200px]" id="leo-talk">Hello! Let's play.</p>
+        <div id="leo-avatar-container" class="w-20 h-20 bg-white/90 rounded-full border-4 border-white flex items-center justify-center overflow-hidden shadow-2xl robot-container pointer-events-auto">
+            <img id="hud-avatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=Leo&backgroundColor=3b82f6" class="w-full h-full transition-transform duration-200" alt="Avatar">
+        </div>
+    </div>
+
+    <!-- MODAL DE PRÓXIMA MISIÓN -->
+    <div id="next-mission-modal" class="fixed inset-0 z-[200] modal-overlay flex items-center justify-center p-6 hidden">
+        <div class="glass max-w-md w-full p-8 text-center animate__animated animate__bounceIn">
+            <div class="text-6xl mb-4">🌟</div>
+            <h3 class="text-3xl font-bold-game text-indigo-600 mb-2">EXCELLENT WORK!</h3>
+            <p class="text-slate-600 mb-8 font-medium">You have reviewed all the words.</p>
+            <div class="flex flex-col gap-4">
+                <button id="stay-here-btn" onclick="handleContinueHere()" class="w-full py-4 bg-slate-200 text-slate-700 rounded-2xl font-bold-game text-lg btn-bounce">STAY HERE</button>
+                <button onclick="goToSpellingFromModal()" class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold-game text-lg btn-bounce">GO TO MISSION 2 🕵️</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE REGISTRO DE NOMBRE -->
+    <div id="name-modal" class="fixed inset-0 z-[200] modal-overlay flex items-center justify-center p-6 hidden">
+        <div class="glass max-w-md w-full p-8 text-center animate__animated animate__zoomIn">
+            <h3 class="text-3xl font-bold-game text-indigo-600 mb-4">WELCOME HERO!</h3>
+            <p class="text-slate-600 mb-6 font-medium">Type your name to start the quest:</p>
+            <input type="text" id="student-name" placeholder="Your name..." class="w-full p-4 rounded-2xl border-4 border-indigo-100 focus:border-indigo-400 outline-none text-xl text-center font-bold mb-6">
+            <button onclick="confirmNameAndStart()" class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold-game text-xl btn-bounce">START QUEST! 🚀</button>
+        </div>
+    </div>
+
+    <!-- Pantalla de Inicio -->
+    <div id="onboarding" class="fixed inset-0 z-[100] flex flex-col items-center justify-center p-6 text-white overflow-y-auto">
+        <div class="max-w-xl w-full text-center py-10 flex-grow flex flex-col justify-center">
+            <div class="mb-4 animate__animated animate__fadeInDown">
+                <h1 class="text-7xl font-bold-game tracking-wider choco-title uppercase">Footprints</h1>
+                <p class="text-3xl font-game choco-subtitle mt-2 uppercase tracking-widest">THIRD GRADE UNIT 22</p>
+                <p class="text-lg font-game opacity-50 mt-1 uppercase text-orange-100/70">Academy Adventure</p>
+            </div>
+            
+            <div class="w-24 h-1 bg-orange-400/40 mx-auto my-8 rounded-full"></div>
+
+            <h2 class="text-4xl font-game mb-8 animate__animated animate__fadeIn text-orange-100">CHOOSE YOUR HERO!</h2>
+            <div class="grid grid-cols-2 gap-6 mb-12">
+                <div onclick="selectPower('blue', 'Leo')" class="glass bg-white/10 border-white/20 p-6 cursor-pointer hover:scale-105 transition-all group shadow-2xl">
+                    <img src="https://api.dicebear.com/7.x/bottts/svg?seed=Leo&backgroundColor=3b82f6" class="w-32 h-32 mx-auto group-hover:rotate-12 transition-transform rounded-full">
+                    <p class="mt-4 font-bold-game hero-label-blue uppercase">Blue Bolt</p>
+                </div>
+                <div onclick="selectPower('pink', 'Mia')" class="glass bg-white/10 border-white/20 p-6 cursor-pointer hover:scale-105 transition-all group shadow-2xl">
+                    <img src="https://api.dicebear.com/7.x/bottts/svg?seed=Mia&backgroundColor=ec4899" class="w-32 h-32 mx-auto group-hover:-rotate-12 transition-transform rounded-full">
+                    <p class="mt-4 font-bold-game hero-label-pink uppercase">Pink Fire</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenedor del Juego -->
+    <main id="game-container" class="flex-grow pt-24 pb-32 px-4 transition-all duration-500 opacity-0 flex flex-col">
+        
+        <!-- MAPA DE MISIONES -->
+        <section id="map-section" class="max-w-md mx-auto relative h-[85vh] w-full flex flex-col items-center justify-around">
+            <div class="absolute inset-0 flex justify-center -z-10">
+                <svg width="100" height="100%" class="opacity-20">
+                    <line x1="50" y1="0" x2="50" y2="100%" stroke="indigo" stroke-width="8" stroke-dasharray="15" class="map-path" />
+                </svg>
+            </div>
+
+            <button onclick="startMission('learn')" class="relative group animate__animated animate__pulse animate__infinite">
+                <div class="w-20 h-20 rounded-full bg-white border-8 border-indigo-400 flex items-center justify-center text-3xl shadow-2xl group-hover:scale-110 transition-transform">🚀</div>
+                <div class="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-indigo-600 text-white px-4 py-1 rounded-full font-bold text-[10px] whitespace-nowrap uppercase">Mission 1</div>
+            </button>
+
+            <button id="node-spelling" onclick="startMission('spelling')" class="relative group opacity-50 grayscale pointer-events-none">
+                <div class="w-20 h-20 rounded-full bg-white border-8 border-pink-400 flex items-center justify-center text-3xl shadow-2xl group-hover:scale-110 transition-transform">🛸</div>
+                <div class="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-pink-600 text-white px-4 py-1 rounded-full font-bold text-[10px] whitespace-nowrap uppercase">Mission 2</div>
+            </button>
+
+            <button id="node-phrases" onclick="startMission('phrases')" class="relative group opacity-50 grayscale pointer-events-none">
+                <div class="w-20 h-20 rounded-full bg-white border-8 border-purple-400 flex items-center justify-center text-3xl shadow-2xl group-hover:scale-110 transition-transform">🪐</div>
+                <div class="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-purple-600 text-white px-4 py-1 rounded-full font-bold text-[10px] whitespace-nowrap uppercase">Mission 3</div>
+            </button>
+
+            <!-- Misión 3.5: Orden de Oraciones -->
+            <button id="node-scramble" onclick="startMission('scramble')" class="relative group opacity-50 grayscale pointer-events-none">
+                <div class="w-20 h-20 rounded-full bg-white border-8 border-sky-400 flex items-center justify-center text-3xl shadow-2xl group-hover:scale-110 transition-transform">🧩</div>
+                <div class="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-sky-600 text-white px-4 py-1 rounded-full font-bold text-[10px] whitespace-nowrap uppercase">Mission 3.5</div>
+            </button>
+
+            <!-- Misión 4: Significados -->
+            <button id="node-meanings" onclick="startMission('meanings')" class="relative group opacity-50 grayscale pointer-events-none">
+                <div class="w-20 h-20 rounded-full bg-white border-8 border-yellow-400 flex items-center justify-center text-3xl shadow-2xl group-hover:scale-110 transition-transform">📝</div>
+                <div class="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-yellow-600 text-white px-4 py-1 rounded-full font-bold text-[10px] whitespace-nowrap uppercase">Mission 4</div>
+            </button>
+
+            <button id="node-quiz" onclick="startMission('quiz')" class="relative group opacity-50 grayscale pointer-events-none">
+                <div class="w-28 h-28 rounded-[40px] bg-gradient-to-tr from-yellow-400 to-orange-500 border-8 border-white flex items-center justify-center text-5xl shadow-2xl group-hover:scale-110 transition-transform">🌌</div>
+                <div class="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-orange-600 text-white px-4 py-1 rounded-full font-bold text-[10px] whitespace-nowrap uppercase">Final Castle</div>
+            </button>
+        </section>
+
+        <!-- MISIÓN 2: SPELLING -->
+        <section id="spelling-section" class="hidden max-w-2xl mx-auto w-full">
+            <div class="glass p-10 text-center relative overflow-hidden">
+                <div class="flex items-center justify-center gap-4 mb-4">
+                    <div id="spelling-icon" class="text-9xl animate__animated animate__bounceIn">❓</div>
+                    <div class="flex flex-col gap-2">
+                        <button id="spelling-repeat-btn" class="w-16 h-16 bg-white border-4 border-indigo-400 rounded-full flex items-center justify-center text-2xl shadow-lg btn-bounce hover:bg-indigo-50 transition-colors">🔊</button>
+                        <button id="spelling-hint-btn" onclick="showSpellingHint()" class="w-16 h-16 bg-yellow-400 border-4 border-white rounded-full flex items-center justify-center text-2xl shadow-lg btn-bounce hidden animate__animated animate__jackInTheBox">💡</button>
+                    </div>
+                </div>
+                <div id="spelling-slots" class="flex justify-center flex-wrap gap-4 mb-12 min-h-[100px]"></div>
+                <div id="spelling-letters" class="flex flex-wrap justify-center gap-4"></div>
+                
+                <div class="mt-12 h-6 w-full bg-slate-100 rounded-full border-2 border-white overflow-hidden shadow-inner">
+                    <div id="spelling-progress" class="h-full bg-gradient-to-r from-pink-400 to-indigo-500 transition-all duration-700 ease-out" style="width: 0%"></div>
+                </div>
+                <p class="mt-2 text-xs font-bold text-slate-400 uppercase tracking-widest">Progress to Mission 3</p>
+
+                <div id="robot-anchor-spelling"></div>
+            </div>
+        </section>
+
+        <!-- MISIÓN 3: PHRASES -->
+        <section id="phrases-section" class="hidden max-w-4xl mx-auto w-full">
+            <div class="mb-8 text-center">
+                <h2 class="text-4xl font-bold-game text-indigo-600 uppercase">Master Phrases 📖</h2>
+                <p class="text-slate-500 font-medium">Listen and see the emoji sentences!</p>
+            </div>
+            <div id="phrases-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+            <div class="mt-12 flex justify-center">
+                <button onclick="finishPhrases()" class="px-12 py-5 bg-gradient-to-r from-purple-500 to-indigo-600 text-white rounded-3xl font-bold-game text-2xl btn-bounce shadow-xl">
+                    I'M READY FOR MISSION 3.5! 🚀
+                </button>
+            </div>
+        </section>
+
+        <!-- MISIÓN 3.5: SENTENCE SCRAMBLE -->
+        <section id="scramble-section" class="hidden max-w-3xl mx-auto w-full">
+            <div class="glass p-10 text-center relative overflow-hidden">
+                <div class="mb-2 text-indigo-600 font-bold uppercase text-xs" id="scramble-progress-text">Sentence 1/18</div>
+                <h2 class="text-3xl font-bold-game text-sky-600 uppercase mb-2">Sentence Scramble! 🧩</h2>
+                <p class="text-slate-500 mb-6 font-medium">Click the words below to build the sentence in the correct order!</p>
+
+                <!-- Panel de Control Auditivo con Intentos Limitados -->
+                <div class="flex flex-col items-center justify-center mb-6">
+                    <button id="scramble-audio-btn" class="w-16 h-16 bg-sky-100 border-4 border-sky-400 rounded-full flex items-center justify-center text-3xl shadow-lg btn-bounce hover:bg-sky-200 transition-colors disabled:opacity-50 disabled:pointer-events-none">🔊</button>
+                    <!-- Contenedor visual de gemas/puntos de energía de escucha -->
+                    <div id="scramble-attempts-container" class="flex gap-2 mt-3"></div>
+                </div>
+
+                <!-- Área de Construcción de Oración -->
+                <div class="bg-sky-50/50 p-6 rounded-3xl border-4 border-dashed border-sky-200 mb-8 min-h-[120px] flex flex-wrap gap-3 items-center justify-center" id="scramble-slots"></div>
+
+                <!-- Piscina de Palabras Desordenadas -->
+                <div class="flex flex-wrap justify-center gap-3 mb-10" id="scramble-word-pool"></div>
+
+                <!-- Botones de Acción -->
+                <div class="flex justify-center gap-4">
+                    <button onclick="clearScrambleActive()" class="px-6 py-3 bg-slate-200 text-slate-700 rounded-2xl font-bold-game text-lg btn-bounce">RESET 🔄</button>
+                    <button id="scramble-check-btn" onclick="checkScrambleSentence()" class="px-10 py-3 bg-sky-500 text-white rounded-2xl font-bold-game text-lg btn-bounce shadow-lg">CHECK ✅</button>
+                </div>
+
+                <!-- Barra de Progreso de la Misión -->
+                <div class="mt-12 h-6 w-full bg-slate-100 rounded-full border-2 border-white overflow-hidden shadow-inner">
+                    <div id="scramble-progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-indigo-500 transition-all duration-700 ease-out" style="width: 0%"></div>
+                </div>
+                <p class="mt-2 text-xs font-bold text-slate-400 uppercase tracking-widest font-bold">Progress to Mission 4</p>
+
+                <div id="robot-anchor-scramble"></div>
+            </div>
+        </section>
+
+        <!-- MISIÓN 4: MEANINGS (SIGNIFICADOS) -->
+        <section id="meanings-section" class="hidden max-w-2xl mx-auto w-full">
+            <div class="glass p-10 text-center relative overflow-hidden">
+                <div class="mb-4 text-indigo-600 font-bold uppercase text-xs" id="meanings-progress-text">Definition 1/7</div>
+                <h2 class="text-2xl font-bold-game text-indigo-600 uppercase mb-4">Word Meanings Quest 📝</h2>
+                
+                <div class="bg-indigo-50 p-6 rounded-3xl border-4 border-dashed border-indigo-200 mb-8 min-h-[100px] flex items-center justify-center">
+                    <p id="meanings-definition" class="text-lg md:text-xl text-slate-700 font-medium leading-relaxed"></p>
+                </div>
+                
+                <div id="meanings-options" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                
+                <div class="mt-12 h-6 w-full bg-slate-100 rounded-full border-2 border-white overflow-hidden shadow-inner">
+                    <div id="meanings-progress-bar" class="h-full bg-gradient-to-r from-yellow-400 to-amber-500 transition-all duration-700 ease-out" style="width: 0%"></div>
+                </div>
+                <p class="mt-2 text-xs font-bold text-slate-400 uppercase tracking-widest">Progress to Final Castle</p>
+                
+                <div id="robot-anchor-meanings"></div>
+            </div>
+        </section>
+
+        <!-- MISIÓN 1: APRENDIZAJE -->
+        <section id="learn-section" class="hidden w-full">
+            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6 max-w-6xl mx-auto" id="learn-grid"></div>
+            
+            <div id="autoplay-container" class="mt-12 flex justify-center w-full animate__animated animate__fadeInUp">
+                <button onclick="startAutoLearn()" class="px-8 py-4 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-3xl font-bold-game text-2xl btn-bounce shadow-[0_10px_20px_rgba(99,102,241,0.4)] flex items-center gap-3">
+                    <span>▶️</span> AUTO-PLAY LESSON
+                </button>
+            </div>
+        </section>
+
+        <!-- CASTILLO FINAL -->
+        <section id="quiz-section" class="hidden max-w-2xl mx-auto w-full">
+            <div id="quiz-card" class="glass p-12 text-center shadow-2xl relative min-h-[500px] flex flex-col justify-center"></div>
+        </section>
+
+    </main>
+
+    <footer id="main-footer" class="w-full py-6 text-center text-indigo-400 font-medium text-sm opacity-60">
+        By Ing. Milko Gonzales C
+    </footer>
+
+    <script>
+        const ENDPOINT_URL = "https://script.google.com/macros/s/AKfycbyAq9DVA2ee7Vtge9vND5PeucQposM_rYbup_nkP4DSvBxAkYmVBDcSeM3FefSy1g9x/exec";
+
+        let audioCtx;
+        function playClickSound() {
+            try {
+                if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if(audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.05);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime); 
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.1);
+            } catch(e) {}
+        }
+
+        function playUFOSuccessSound() {
+            try {
+                if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if(audioCtx.state === 'suspended') audioCtx.resume();
+                
+                const now = audioCtx.currentTime;
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(1200, now + 2);
+                
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 2.5);
+                
+                osc.start(now);
+                osc.stop(now + 2.5);
+
+                const lfo = audioCtx.createOscillator();
+                const lfoGain = audioCtx.createGain();
+                lfo.frequency.value = 15;
+                lfoGain.gain.value = 40;
+                
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc.frequency);
+                
+                lfo.start(now);
+                lfo.stop(now + 2.5);
+            } catch(e) {}
+        }
+
+        function playUFOCrashSound() {
+            try {
+                if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if(audioCtx.state === 'suspended') audioCtx.resume();
+                
+                const now = audioCtx.currentTime;
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.linearRampToValueAtTime(80, now + 1.5);
+                
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 1.5);
+                
+                osc.start(now);
+                osc.stop(now + 1.5);
+                
+                for(let i=0; i<6; i++) {
+                    const t = now + (i * 0.25);
+                    const glitchOsc = audioCtx.createOscillator();
+                    const glitchGain = audioCtx.createGain();
+                    glitchOsc.connect(glitchGain);
+                    glitchGain.connect(audioCtx.destination);
+                    
+                    glitchOsc.type = 'square';
+                    glitchOsc.frequency.value = Math.random() * 800 + 100;
+                    
+                    glitchGain.gain.setValueAtTime(0.05, t);
+                    glitchGain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+                    
+                    glitchOsc.start(t);
+                    glitchOsc.stop(t + 0.15);
+                }
+
+                setTimeout(() => {
+                    const noiseNode = audioCtx.createBufferSource();
+                    const bufferSize = audioCtx.sampleRate * 1.5;
+                    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+                    noiseNode.buffer = buffer;
+                    
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(400, audioCtx.currentTime);
+                    filter.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 1.5);
+                    
+                    const finalGain = audioCtx.createGain();
+                    finalGain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                    finalGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.5);
+                    
+                    noiseNode.connect(filter);
+                    filter.connect(finalGain);
+                    finalGain.connect(audioCtx.destination);
+                    
+                    noiseNode.start();
+                    noiseNode.stop(audioCtx.currentTime + 1.5);
+                }, 1500);
+            } catch(e) {}
+        }
+
+        function runUFOAnimation(isSuccess) {
+            const existing = document.getElementById('ufo-anim-container');
+            if (existing) existing.remove();
+
+            const container = document.createElement('div');
+            container.id = 'ufo-anim-container';
+            container.style.position = 'fixed';
+            container.style.top = '0';
+            container.style.left = '0';
+            container.style.width = '100vw';
+            container.style.height = '100vh';
+            container.style.pointerEvents = 'none';
+            container.style.zIndex = '99999';
+            document.body.appendChild(container);
+
+            const ufo = document.createElement('div');
+            ufo.innerText = '🛸';
+            ufo.style.position = 'absolute';
+            ufo.style.fontSize = '80px';
+            ufo.style.textShadow = '0 0 20px rgba(99, 102, 241, 0.6)';
+            
+            if (isSuccess) {
+                playUFOSuccessSound();
+                ufo.style.animation = 'ufoFlySuccess 3s cubic-bezier(0.25, 1, 0.5, 1) forwards';
+                container.appendChild(ufo);
+                
+                const trailInterval = setInterval(() => {
+                    const rect = ufo.getBoundingClientRect();
+                    if (rect.top < -50 || rect.left > window.innerWidth + 50) {
+                        clearInterval(trailInterval);
+                        return;
+                    }
+                    const star = document.createElement('div');
+                    star.innerText = '✨';
+                    star.style.position = 'absolute';
+                    star.style.left = (rect.left + 30) + 'px';
+                    star.style.top = (rect.top + 30) + 'px';
+                    star.style.fontSize = '24px';
+                    star.style.transition = 'all 0.8s ease';
+                    star.style.opacity = '1';
+                    container.appendChild(star);
+                    setTimeout(() => {
+                        star.style.transform = 'scale(0) translateY(30px)';
+                        star.style.opacity = '0';
+                        setTimeout(() => star.remove(), 800);
+                    }, 50);
+                }, 80);
+
+                setTimeout(() => container.remove(), 3500);
+            } else {
+                playUFOCrashSound();
+                ufo.style.animation = 'ufoCrashErratic 1.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards';
+                container.appendChild(ufo);
+
+                setTimeout(() => {
+                    document.body.classList.add('animate-shake');
+                    setTimeout(() => document.body.classList.remove('animate-shake'), 1000);
+
+                    const exp = document.createElement('div');
+                    exp.innerText = '💥';
+                    exp.style.position = 'absolute';
+                    exp.style.left = '50vw';
+                    exp.style.top = '50vh';
+                    exp.style.transform = 'translate(-50%, -50%) scale(0.1)';
+                    exp.style.fontSize = '200px';
+                    exp.style.transition = 'transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.6s ease';
+                    exp.style.opacity = '1';
+                    container.appendChild(exp);
+
+                    ufo.style.display = 'none';
+
+                    for (let i = 0; i < 20; i++) {
+                        const smoke = document.createElement('div');
+                        smoke.innerText = Math.random() > 0.5 ? '🔥' : '💨';
+                        smoke.style.position = 'absolute';
+                        smoke.style.left = '50vw';
+                        smoke.style.top = '50vh';
+                        smoke.style.fontSize = (Math.random() * 30 + 20) + 'px';
+                        smoke.style.transition = 'all 1s cubic-bezier(0.1, 0.8, 0.3, 1)';
+                        container.appendChild(smoke);
+                        setTimeout(() => {
+                            const angle = Math.random() * Math.PI * 2;
+                            const dist = Math.random() * 150 + 50;
+                            smoke.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px) scale(0)`;
+                            smoke.style.opacity = '0';
+                            setTimeout(() => smoke.remove(), 1000);
+                        }, 50);
+                    }
+
+                    setTimeout(() => {
+                        exp.style.transform = 'translate(-50%, -50%) scale(2.5)';
+                        exp.style.opacity = '0';
+                    }, 50);
+
+                    setTimeout(() => container.remove(), 1500);
+                }, 1500);
+            }
+        }
+
+        function triggerHaptic(type = 'click') {
+            if (!navigator.vibrate) return;
+            try {
+                if (type === 'click') navigator.vibrate(10);
+                if (type === 'error') navigator.vibrate([30, 40, 30]);
+                if (type === 'success') navigator.vibrate([20, 30, 20, 30, 20]);
+                if (type === 'combo') navigator.vibrate([50, 50, 50, 50, 100]);
+            } catch(e) {}
+        }
+
+        document.addEventListener('click', (e) => {
+            if(e.target.closest('button') || e.target.closest('.cursor-pointer')) {
+                playClickSound();
+                triggerHaptic('click');
+            }
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if(Math.random() > 0.4) return; 
+            const trail = document.createElement('div');
+            trail.className = 'magic-trail';
+            trail.style.left = (e.pageX - 4) + 'px';
+            trail.style.top = (e.pageY - 4) + 'px';
+            document.body.appendChild(trail);
+            setTimeout(() => trail.remove(), 600);
+        });
+
+        function createBackgroundBubbles() {
+            const container = document.createElement('div');
+            container.className = 'bg-bubbles';
+            document.body.appendChild(container);
+            for(let i=0; i<15; i++) {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                bubble.style.left = Math.random() * 100 + '%';
+                const size = Math.random() * 40 + 20;
+                bubble.style.width = size + 'px';
+                bubble.style.height = size + 'px';
+                bubble.style.animationDuration = (Math.random() * 15 + 10) + 's';
+                bubble.style.animationDelay = (Math.random() * 5) + 's';
+                container.appendChild(bubble);
+            }
+        }
+        window.addEventListener('DOMContentLoaded', createBackgroundBubbles);
+
+        function showFloatingFeedback() {
+            const feedbackWords = ["AWESOME!", "GREAT!", "SUPER!", "PERFECT!", "NICE!"];
+            const text = feedbackWords[Math.floor(Math.random() * feedbackWords.length)];
+            const el = document.createElement('div');
+            el.className = 'floating-feedback';
+            el.innerText = text;
+            el.style.left = '50%';
+            el.style.top = '50%';
+            document.body.appendChild(el);
+            triggerHaptic('success');
+            setTimeout(() => el.remove(), 1500);
+        }
+
+        function showComboFeedback(streak) {
+            const el = document.createElement('div');
+            el.className = 'fixed top-[20%] left-1/2 -translate-x-1/2 font-bold-game text-6xl text-orange-500 z-[9999] pointer-events-none animate__animated animate__tada';
+            el.style.textShadow = '0 6px 0 #b45309, 0 0 30px rgba(255,255,255,0.9)';
+            el.innerHTML = `🔥 ${streak} IN A ROW!`;
+            document.body.appendChild(el);
+            triggerHaptic('combo');
+            setTimeout(() => {
+                el.classList.replace('animate__tada', 'animate__fadeOutUp');
+                setTimeout(() => el.remove(), 1000);
+            }, 1500);
+        }
+
+        // Lista de vocabulario actualizada (18 palabras seleccionadas)
+        const originalVocabulary = [
+            { word: 'BIRTHDAY', icon: '🎂' },
+            { word: 'ANYONE', icon: '👤' },
+            { word: 'SOMETIMES', icon: '⛅' },
+            { word: 'EVERYTHING', icon: '🎒' },
+            { word: 'HOMEWORK', icon: '✏️' },
+            { word: 'AFTERNOON', icon: '🌤️' },
+            { word: 'AIRPLANE', icon: '✈️' },
+            { word: 'GRANDFATHER', icon: '👴' },
+            { word: 'SOMETHING', icon: '🎁' },
+            { word: 'HIMSELF', icon: '👦' },
+            { word: 'FARAWAY', icon: '🌌' },
+            { word: 'GRANDMOTHER', icon: '👵' },
+            { word: 'WITHOUT', icon: '🚫' },
+            { word: 'HERSELF', icon: '👧' },
+            { word: 'SOMEONE', icon: '🕵️' },
+            { word: 'CANNOT', icon: '🔒' },
+            { word: 'SCOREKEEPER', icon: '📊' },
+            { word: 'EVERYBODY', icon: '🙌' }
+        ];
+
+        // Misión 4 Vocabulario: Unit 22 (7 definiciones basadas en el nuevo vocabulario)
+        const mission4Vocabulary = [
+            { word: 'BIRTHDAY', icon: '🎂', definition: 'The day of the year on which a person was born.' },
+            { word: 'AIRPLANE', icon: '✈️', definition: 'A flying vehicle with wings and engines.' },
+            { word: 'HOMEWORK', icon: '✏️', definition: 'Schoolwork that a student is given to do at home.' },
+            { word: 'GRANDMOTHER', icon: '👵', definition: 'The mother of your father or mother.' },
+            { word: 'AFTERNOON', icon: '🌤️', definition: 'The time from noon or lunchtime until evening.' },
+            { word: 'GRANDFATHER', icon: '👴', definition: 'The father of your father or mother.' },
+            { word: 'SCOREKEEPER', icon: '📊', definition: 'A person who records the score during a game or match.' }
+        ];
+
+        // Oraciones adaptadas al vocabulario de la Unidad 22 (18 oraciones completas)
+        const phrasesData = [
+            { phrase: "🎂 We celebrated my sister's <span class='highlight-word'>BIRTHDAY</span> with a delicious chocolate cake.", word: "BIRTHDAY", emojiPhrase: "🎂 🎈 🎉" },
+            { phrase: "👤 Is there <span class='highlight-word'>ANYONE</span> in the classroom who knows the answer?", word: "ANYONE", emojiPhrase: "👤 ❓ 🏫" },
+            { phrase: "⛅ We <span class='highlight-word'>SOMETIMES</span> go to the park when the weather is sunny.", word: "SOMETIMES", emojiPhrase: "⛅ 🌳 ☀️" },
+            { phrase: "🎒 Pack <span class='highlight-word'>EVERYTHING</span> you need into your backpack for school.", word: "EVERYTHING", emojiPhrase: "🎒 📚 ✏️" },
+            { phrase: "✏️ I always finish my math <span class='highlight-word'>HOMEWORK</span> before playing video games.", word: "HOMEWORK", emojiPhrase: "✏️ 📖 🎮" },
+            { phrase: "🌤️ We played soccer in the playground during the sunny <span class='highlight-word'>AFTERNOON</span>.", word: "AFTERNOON", emojiPhrase: "🌤️ ⚽ 🏃" },
+            { phrase: "✈️ The big white <span class='highlight-word'>AIRPLANE</span> flew high above the fluffy clouds.", word: "AIRPLANE", emojiPhrase: "✈️ ☁️ 🚀" },
+            { phrase: "👴 My <span class='highlight-word'>GRANDFATHER</span> tells wonderful bedtime stories about his childhood.", word: "GRANDFATHER", emojiPhrase: "👴 📖 ✨" },
+            { phrase: "🎁 There is <span class='highlight-word'>SOMETHING</span> special inside this wrapped gift box.", word: "SOMETHING", emojiPhrase: "🎁 ❓ ✨" },
+            { phrase: "👦 Tommy made a delicious sandwich all by <span class='highlight-word'>HIMSELF</span> today.", word: "HIMSELF", emojiPhrase: "👦 🥪 👍" },
+            { phrase: "🌌 The bright star shines from a <span class='highlight-word'>FARAWAY</span> galaxy in space.", word: "FARAWAY", emojiPhrase: "🌌 ⭐ 🔭" },
+            { phrase: "👵 My <span class='highlight-word'>GRANDMOTHER</span> baked sweet apple pie for our family dinner.", word: "GRANDMOTHER", emojiPhrase: "👵 🥧 🥧" },
+            { phrase: "🚫 Never cross the busy street <span class='highlight-word'>WITHOUT</span> holding an adult's hand.", word: "WITHOUT", emojiPhrase: "🚫 🚶 🛑" },
+            { phrase: "👧 Maria learned how to tie her shoes all by <span class='highlight-word'>HERSELF</span>.", word: "HERSELF", emojiPhrase: "👧 👟 ✨" },
+            { phrase: "🕵️ There is <span class='highlight-word'>SOMEONE</span> knocking gently at the wooden front door.", word: "SOMEONE", emojiPhrase: "🕵️ 🚪 ✊" },
+            { phrase: "🔒 I <span class='highlight-word'>CANNOT</span> open the heavy door because it is locked.", word: "CANNOT", emojiPhrase: "🔒 🔑 ❌" },
+            { phrase: "📊 The impartial <span class='highlight-word'>SCOREKEEPER</span> wrote down all points during the game.", word: "SCOREKEEPER", emojiPhrase: "📊 🏀 📝" },
+            { phrase: "🙌 <span class='highlight-word'>EVERYBODY</span> cheered loudly when our team won the match.", word: "EVERYBODY", emojiPhrase: "🙌 🎉 🏆" }
+        ];
+
+        let state = {
+            stars: 0,
+            userPower: 'blue',
+            heroName: 'Leo',
+            studentName: '',
+            currentSection: 'map',
+            spellingIdx: 0,
+            spellingErrors: 0,
+            meaningsIdx: 0,
+            scrambleIdx: 0,              // Índice de la oración activa en Misión 3.5
+            scrambleQuestions: [],       // Lista de oraciones de juego
+            scrambleActiveWords: [],     // Palabras colocadas en el constructor activo
+            scramblePoolWords: [],       // Palabras restantes en la piscina desordenada
+            scrambleListenCount: 0,      // Contador de reproducciones de audio para la oración activa
+            quizIdx: 0,
+            quizCorrect: 0,
+            quizStreak: 0,
+            isAutoPlaying: false,
+            currentVocab: [...originalVocabulary],
+            unlockedLevels: ['learn'],
+            finalScore: 0,
+            learnedWords: new Set(),
+            readPhrases: new Set(),
+            wrongQuizWords: new Set()
+        };
+
+        function selectPower(color, name) {
+            state.userPower = color;
+            state.heroName = name;
+            document.documentElement.style.setProperty('--p-color', color === 'blue' ? '#6366f1' : '#ec4899');
+            
+            const bgColor = color === 'blue' ? '3b82f6' : 'ec4899';
+            document.getElementById('hud-avatar').src = `https://api.dicebear.com/7.x/bottts/svg?seed=${name}&backgroundColor=${bgColor}`;
+            document.getElementById('name-modal').classList.remove('hidden');
+        }
+
+        function confirmNameAndStart() {
+            const inputName = document.getElementById('student-name').value;
+            if(!inputName.trim()) {
+                document.getElementById('student-name').classList.add('animate__animated', 'animate__shakeX', 'border-red-400');
+                triggerHaptic('error');
+                setTimeout(() => document.getElementById('student-name').classList.remove('animate__animated', 'animate__shakeX'), 500);
+                return;
+            }
+            state.studentName = inputName;
+            
+            const hudUsername = document.getElementById('hud-username');
+            if (hudUsername) {
+                hudUsername.innerText = inputName;
+                hudUsername.classList.remove('hidden');
+            }
+
+            document.getElementById('name-modal').classList.add('hidden');
+            document.getElementById('onboarding').classList.add('animate__animated', 'animate__fadeOutUp');
+            setTimeout(() => {
+                document.getElementById('onboarding').classList.add('hidden');
+                document.getElementById('game-container').classList.remove('opacity-0');
+                updateSpeech(`Hi ${state.studentName}! I'm ${state.heroName}. Welcome to the Quest!`);
+                confetti({ particleCount: 150, spread: 100, origin: { y: 0.5 } }); 
+                triggerHaptic('success');
+            }, 500);
+        }
+
+        function updateSpeech(text) {
+            document.getElementById('leo-talk').innerText = text;
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'en-US';
+            const avatarContainer = document.getElementById('leo-avatar-container');
+            utter.onstart = () => avatarContainer.classList.add('is-talking');
+            utter.onend = () => avatarContainer.classList.remove('is-talking');
+            speechSynthesis.speak(utter);
+        }
+
+        function playWord(word) {
+            speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(word.toLowerCase());
+            utter.lang = 'en-US';
+            utter.rate = 0.7;
+            speechSynthesis.speak(utter);
+        }
+
+        function playPhrase(text) {
+            speechSynthesis.cancel();
+            const cleanText = text.replace(/<[^>]*>/g, '').replace(/[^\w\s\?!\.,']/g, '');
+            const utter = new SpeechSynthesisUtterance(cleanText);
+            utter.lang = 'en-US';
+            utter.rate = 0.8;
+            speechSynthesis.speak(utter);
+        }
+
+        function playLetter(letter) {
+            speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(letter.toLowerCase());
+            utter.lang = 'en-US';
+            utter.rate = 1.0;
+            speechSynthesis.speak(utter);
+        }
+
+        function startMission(id) {
+            state.isAutoPlaying = false; 
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            const target = document.getElementById(`${id}-section`);
+            if(target) target.classList.remove('hidden');
+            state.currentSection = id;
+            
+            const robot = document.getElementById('mission-toast');
+            if(id === 'spelling') {
+                document.getElementById('robot-anchor-spelling').appendChild(robot);
+                robot.classList.remove('robot-default-pos');
+                robot.classList.add('robot-spelling-pos');
+                state.spellingIdx = 0; 
+                state.spellingErrors = 0;
+                renderSpelling(); 
+            } else if(id === 'meanings') {
+                document.getElementById('robot-anchor-meanings').appendChild(robot);
+                robot.classList.remove('robot-default-pos');
+                robot.classList.add('robot-spelling-pos');
+                state.meaningsIdx = 0;
+                updateSpeech("Listen to the definition and choose the correct word!");
+                setTimeout(renderMeanings, 3000);
+            } else if(id === 'scramble') {
+                document.getElementById('robot-anchor-scramble').appendChild(robot);
+                robot.classList.remove('robot-default-pos');
+                robot.classList.add('robot-spelling-pos');
+                initScrambleQuest();
+            } else {
+                document.body.appendChild(robot);
+                robot.classList.remove('robot-spelling-pos');
+                robot.classList.add('robot-default-pos');
+                if(id === 'learn') renderLearn();
+                if(id === 'phrases') renderPhrases();
+                if(id === 'quiz') { state.quizIdx = 0; state.quizCorrect = 0; state.quizStreak = 0; state.wrongQuizWords.clear(); renderQuiz(); }
+            }
+        }
+
+        function showSection(id) { startMission(id); }
+
+        function renderLearn() {
+            const grid = document.getElementById('learn-grid');
+            grid.innerHTML = originalVocabulary.map((v, i) => `
+                <div id="learn-card-${i}" onclick="learnClick(this, '${v.word.replace(/'/g, "\\'")}')" class="glass p-6 cursor-pointer btn-bounce flex flex-col items-center group relative transition-all duration-300 ${state.wrongQuizWords.has(v.word) ? 'wrong-highlight' : ''}">
+                    <div class="word-check absolute top-4 right-4 w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white text-[10px] ${state.learnedWords.has(v.word) ? 'scale-100' : 'scale-0'} transition-transform">✓</div>
+                    <span class="text-5xl group-hover:scale-125 transition-transform">${v.icon}</span>
+                    <span class="mt-4 font-bold-game text-xl text-indigo-600 uppercase">${v.word}</span>
+                </div>
+            `).join('');
+            
+            const autoplayBtn = document.getElementById('autoplay-container');
+            if(autoplayBtn) autoplayBtn.classList.remove('hidden');
+            
+            if (state.wrongQuizWords.size > 0) {
+                updateSpeech("Please review the words highlighted in yellow!");
+            } else {
+                updateSpeech("Tap the cards to hear the words!");
+            }
+        }
+
+        async function startAutoLearn() {
+            if(state.isAutoPlaying) return;
+            state.isAutoPlaying = true;
+            document.getElementById('autoplay-container').classList.add('hidden');
+            updateSpeech("Listen carefully!");
+            
+            for(let i=0; i<originalVocabulary.length; i++) {
+                if(!state.isAutoPlaying || state.currentSection !== 'learn') break; 
+                const card = document.getElementById(`learn-card-${i}`);
+                if(card) {
+                    card.classList.add('auto-play-highlight');
+                    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    learnClick(card, originalVocabulary[i].word);
+                    await new Promise(r => setTimeout(r, 2000));
+                    card.classList.remove('auto-play-highlight');
+                }
+            }
+            state.isAutoPlaying = false;
+        }
+
+        function learnClick(el, word) {
+            playWord(word);
+            createSparkles(el);
+            
+            const check = el.querySelector('.word-check');
+            if (check && !state.learnedWords.has(word)) {
+                check.classList.remove('scale-0');
+                check.classList.add('scale-100', 'animate__animated', 'animate__bounceIn');
+                state.learnedWords.add(word);
+                updateStars(1);
+            }
+
+            if (state.learnedWords.size === originalVocabulary.length) {
+                if (!state.unlockedLevels.includes('spelling')) {
+                    state.unlockedLevels.push('spelling');
+                    const node = document.getElementById('node-spelling');
+                    node.classList.remove('opacity-50', 'grayscale', 'pointer-events-none');
+                    node.classList.add('animate__animated', 'animate__rubberBand');
+                }
+                setTimeout(showNextMissionModal, 1200);
+            }
+        }
+
+        function showNextMissionModal() {
+            document.getElementById('next-mission-modal').classList.remove('hidden');
+            triggerHaptic('success');
+        }
+
+        function closeNextMissionModal() {
+            document.getElementById('next-mission-modal').classList.add('hidden');
+        }
+
+        function handleContinueHere() {
+            state.learnedWords.clear();
+            if (state.currentSection === 'learn') {
+                renderLearn();
+            }
+            closeNextMissionModal();
+            updateSpeech("Ready to practice again!");
+        }
+
+        function goToSpellingFromModal() {
+            closeNextMissionModal();
+            startMission('spelling');
+        }
+
+        function renderSpelling() {
+            const progress = (state.spellingIdx / originalVocabulary.length) * 100;
+            const bar = document.getElementById('spelling-progress');
+            if(bar) bar.style.width = `${progress}%`;
+            document.getElementById('spelling-hint-btn').classList.add('hidden');
+
+            if (state.spellingIdx >= originalVocabulary.length) {
+                if(!state.unlockedLevels.includes('phrases')) {
+                    state.unlockedLevels.push('phrases');
+                    const node = document.getElementById('node-phrases');
+                    node.classList.remove('opacity-50', 'grayscale', 'pointer-events-none');
+                    node.classList.add('animate__animated', 'animate__bounceIn');
+                }
+                updateSpeech("Great job! Let's learn sentences.");
+                triggerHaptic('success');
+                setTimeout(() => startMission('phrases'), 2000);
+                return;
+            }
+
+            const current = originalVocabulary[state.spellingIdx];
+            document.getElementById('spelling-icon').innerText = current.icon;
+            document.getElementById('spelling-repeat-btn').onclick = () => playWord(current.word);
+            document.getElementById('spelling-slots').innerHTML = current.word.split('').map(() => `
+                <div class="w-14 h-16 border-4 border-dashed border-slate-300 rounded-2xl flex items-center justify-center text-3xl font-bold-game text-indigo-600 bg-white/50 transition-all duration-300 uppercase"></div>
+            `).join('');
+            
+            const letters = current.word.split('').sort(() => Math.random() - 0.5);
+            document.getElementById('spelling-letters').innerHTML = letters.map(l => {
+                const escapedLetter = l === "'" ? "&#x27;" : l;
+                const param = l === "'" ? "\\'" : l;
+                return `
+                    <button onclick="checkLetter('${param}', this)" class="w-14 h-14 glass font-bold-game text-2xl text-slate-700 btn-bounce uppercase">${escapedLetter}</button>
+                `;
+            }).join('');
+            playWord(current.word);
+        }
+
+        function checkLetter(l, btn) {
+            const word = originalVocabulary[state.spellingIdx].word.toUpperCase();
+            const slots = document.getElementById('spelling-slots').children;
+            const next = Array.from(slots).findIndex(s => s.innerText === "");
+            playLetter(l);
+            
+            if(word[next] === l.toUpperCase()) {
+                slots[next].innerText = l.toUpperCase();
+                btn.classList.add('opacity-0', 'pointer-events-none');
+                if(Array.from(slots).every(s => s.innerText !== "")) {
+                    confetti({ particleCount: 30, spread: 60, origin: { y: 0.7 } });
+                    showFloatingFeedback(); 
+                    setTimeout(() => playWord(word), 800);
+                    state.spellingIdx++;
+                    state.spellingErrors = 0; 
+                    setTimeout(renderSpelling, 2500);
+                }
+            } else {
+                state.spellingErrors++;
+                triggerHaptic('error');
+                btn.classList.add('animate__animated', 'animate__headShake', 'bg-red-50');
+                setTimeout(() => btn.classList.remove('animate__animated', 'animate__headShake', 'bg-red-50'), 500);
+                if(state.spellingErrors >= 3) document.getElementById('spelling-hint-btn').classList.remove('hidden');
+            }
+        }
+
+        function showSpellingHint() {
+            const word = originalVocabulary[state.spellingIdx].word.toUpperCase();
+            const slots = document.getElementById('spelling-slots').children;
+            const originalContents = Array.from(slots).map(s => s.innerText);
+            Array.from(slots).forEach((slot, i) => {
+                if(!slot.innerText) {
+                    slot.innerText = word[i];
+                    slot.classList.add('text-yellow-500', 'scale-110');
+                }
+            });
+            setTimeout(() => {
+                Array.from(slots).forEach((slot, i) => {
+                    if(!originalContents[i]) {
+                        slot.innerText = "";
+                        slot.classList.remove('text-yellow-500', 'scale-110');
+                    }
+                });
+            }, 800);
+        }
+
+        function renderPhrases() {
+            const grid = document.getElementById('phrases-grid');
+            grid.innerHTML = phrasesData.map((item, i) => `
+                <div onclick="phraseClick(this, '${item.word.replace(/'/g, "\\'")}', '${item.phrase.replace(/'/g, "\\'")}')" class="glass p-6 phrase-card flex flex-col gap-4 border-2 border-transparent relative group">
+                    <div class="phrase-check absolute top-4 right-4 w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white text-[10px] scale-0 transition-transform ${state.readPhrases.has(item.word) ? 'scale-100' : ''}">✓</div>
+                    <div class="flex items-center justify-between">
+                        <span class="bg-indigo-100 text-indigo-600 px-3 py-1 rounded-full text-xs font-bold uppercase">Sentence ${i+1}</span>
+                    </div>
+                    <p class="text-2xl text-slate-700 leading-relaxed font-game">
+                        ${item.phrase}
+                    </p>
+                    <div class="mt-2 pt-4 border-t border-dashed border-indigo-100 text-3xl flex justify-center tracking-[0.5em]">
+                        ${item.emojiPhrase}
+                    </div>
+                </div>
+            `).join('');
+            updateSpeech("Click on the sentences to hear them!");
+        }
+
+        function phraseClick(el, word, phraseText) {
+            playPhrase(phraseText);
+            createSparkles(el);
+            
+            const check = el.querySelector('.phrase-check');
+            if (check && !state.readPhrases.has(word)) {
+                check.classList.remove('scale-0');
+                check.classList.add('scale-100', 'animate__animated', 'animate__bounceIn');
+                state.readPhrases.add(word);
+                updateStars(2);
+                
+                if (state.readPhrases.size === phrasesData.length) {
+                    showFloatingFeedback();
+                    updateSpeech("Wonderful! You read all the sentences!");
+                }
+            }
+        }
+
+        function finishPhrases() {
+            if(!state.unlockedLevels.includes('scramble')) {
+                state.unlockedLevels.push('scramble');
+                const node = document.getElementById('node-scramble');
+                node.classList.remove('opacity-50', 'grayscale', 'pointer-events-none');
+                node.classList.add('animate__animated', 'animate__rubberBand');
+            }
+            updateSpeech("Awesome! Let's play Sentence Scramble now!");
+            triggerHaptic('success');
+            setTimeout(() => startMission('scramble'), 1500);
+        }
+
+        function cleanSentenceForScramble(phrase) {
+            // Eliminar primero las etiquetas HTML
+            let cleaned = phrase.replace(/<[^>]*>/g, '');
+            // Eliminar emojis, variaciones de color, y uniones invisibles de forma segura
+            cleaned = cleaned.replace(/[\u2000-\u3300]|\ud83c[\ud000-\udfff]|\ud83d[\ud000-\udfff]|\ud83e[\ud000-\udfff]|[\ufe00-\ufe0f]|[\u200d\u200b\u200c]/g, '');
+            // Normalizar espacios múltiples
+            cleaned = cleaned.replace(/\s+/g, ' ').trim();
+            return cleaned;
+        }
+
+        function initScrambleQuest() {
+            state.scrambleIdx = 0;
+            // Incluye las 18 oraciones completas de la Misión 3 ordenadas aleatoriamente
+            const shuffled = [...phrasesData].sort(() => Math.random() - 0.5);
+            state.scrambleQuestions = shuffled;
+            updateSpeech("Let's order the sentences! Click the speaker to hear!");
+            setTimeout(renderScramble, 2000);
+        }
+
+        function renderScramble() {
+            if(state.scrambleIdx >= state.scrambleQuestions.length) {
+                finishScramble();
+                return;
+            }
+
+            state.scrambleListenCount = 0;
+
+            const progress = (state.scrambleIdx / state.scrambleQuestions.length) * 100;
+            const bar = document.getElementById('scramble-progress-bar');
+            if(bar) bar.style.width = `${progress}%`;
+
+            const txt = document.getElementById('scramble-progress-text');
+            if(txt) txt.innerText = `Sentence ${state.scrambleIdx + 1}/${state.scrambleQuestions.length}`;
+
+            const currentObj = state.scrambleQuestions[state.scrambleIdx];
+            const cleanText = cleanSentenceForScramble(currentObj.phrase);
+            const originalWords = cleanText.split(' ');
+            
+            state.scrambleActiveWords = [];
+            state.scramblePoolWords = originalWords.map((word, i) => ({ id: i, word: word }))
+                                                    .sort(() => Math.random() - 0.5);
+
+            const audioBtn = document.getElementById('scramble-audio-btn');
+            audioBtn.disabled = false;
+            audioBtn.onclick = () => handleScrambleListen(cleanText);
+            
+            renderScrambleBoards();
+            drawScrambleAttempts();
+        }
+
+        function drawScrambleAttempts() {
+            const container = document.getElementById('scramble-attempts-container');
+            if (!container) return;
+            
+            let html = '';
+            const totalAttempts = 3;
+            const remaining = totalAttempts - state.scrambleListenCount;
+            
+            for (let i = 0; i < totalAttempts; i++) {
+                if (i < remaining) {
+                    html += `<span class="w-4 h-4 rounded-full bg-sky-400 border-2 border-white shadow-md animate__animated animate__bounceIn"></span>`;
+                } else {
+                    html += `<span class="w-4 h-4 rounded-full bg-slate-300 border-2 border-white shadow-inner"></span>`;
+                }
+            }
+            container.innerHTML = html;
+        }
+
+        function handleScrambleListen(cleanText) {
+            if (state.scrambleListenCount >= 3) return;
+            
+            playPhrase(cleanText);
+            state.scrambleListenCount++;
+            drawScrambleAttempts();
+            
+            if (state.scrambleListenCount >= 3) {
+                const audioBtn = document.getElementById('scramble-audio-btn');
+                if (audioBtn) audioBtn.disabled = true;
+                
+                updateSpeech("You used all 3 listens! Build your sentence and press CHECK!");
+                triggerHaptic('error');
+            }
+        }
+
+        function renderScrambleBoards() {
+            const slotsContainer = document.getElementById('scramble-slots');
+            const poolContainer = document.getElementById('scramble-word-pool');
+
+            if(state.scrambleActiveWords.length === 0) {
+                slotsContainer.innerHTML = `<span class="text-slate-400 font-game text-xl italic pointer-events-none">Tap words below to build here...</span>`;
+            } else {
+                slotsContainer.innerHTML = state.scrambleActiveWords.map((item, index) => `
+                    <button onclick="removeWordFromActive(${index})" class="px-4 py-2 bg-white text-indigo-700 font-game text-lg font-bold border-2 border-indigo-200 rounded-xl hover:bg-red-50 hover:border-red-300 transition-colors btn-bounce">${item.word}</button>
+                `).join('');
+            }
+
+            poolContainer.innerHTML = state.scramblePoolWords.map(item => `
+                <button onclick="addWordToActive(${item.id})" class="px-4 py-2 bg-sky-100 text-sky-800 font-game text-lg font-bold border-2 border-sky-300 rounded-xl hover:bg-sky-200 transition-colors btn-bounce">${item.word}</button>
+            `).join('');
+        }
+
+        function addWordToActive(id) {
+            const index = state.scramblePoolWords.findIndex(w => w.id === id);
+            if (index > -1) {
+                const item = state.scramblePoolWords.splice(index, 1)[0];
+                state.scrambleActiveWords.push(item);
+                playLetter(item.word);
+                renderScrambleBoards();
+            }
+        }
+
+        function removeWordFromActive(index) {
+            const item = state.scrambleActiveWords.splice(index, 1)[0];
+            state.scramblePoolWords.push(item);
+            playLetter(item.word);
+            renderScrambleBoards();
+        }
+
+        function clearScrambleActive() {
+            const currentObj = state.scrambleQuestions[state.scrambleIdx];
+            const cleanText = cleanSentenceForScramble(currentObj.phrase);
+            const originalWords = cleanText.split(' ');
+            
+            state.scrambleActiveWords = [];
+            state.scramblePoolWords = originalWords.map((word, i) => ({ id: i, word: word }))
+                                                    .sort(() => Math.random() - 0.5);
+            renderScrambleBoards();
+            playClickSound();
+        }
+
+        function checkScrambleSentence() {
+            const currentObj = state.scrambleQuestions[state.scrambleIdx];
+            const cleanText = cleanSentenceForScramble(currentObj.phrase);
+            const builtText = state.scrambleActiveWords.map(item => item.word).join(' ');
+
+            if (builtText === cleanText) {
+                confetti({ particleCount: 30, spread: 60, origin: { y: 0.7 } });
+                showFloatingFeedback();
+                updateStars(3); 
+                
+                const slots = document.getElementById('scramble-slots');
+                slots.classList.add('bg-green-100', 'border-green-400');
+                setTimeout(() => {
+                    slots.classList.remove('bg-green-100', 'border-green-400');
+                    state.scrambleIdx++;
+                    renderScramble();
+                }, 1500);
+            } else {
+                triggerHaptic('error');
+                const slots = document.getElementById('scramble-slots');
+                slots.classList.add('bg-red-100', 'border-red-400', 'animate__animated', 'animate__headShake');
+                setTimeout(() => {
+                    slots.classList.remove('bg-red-100', 'border-red-400', 'animate__animated', 'animate__headShake');
+                }, 800);
+                
+                if (state.scrambleListenCount >= 3) {
+                    updateSpeech("Not quite right! Since you used all your listens, let's try the next sentence!");
+                    setTimeout(() => {
+                        state.scrambleIdx++;
+                        renderScramble();
+                    }, 2500);
+                } else {
+                    updateSpeech("Not quite right. Check the order and try again!");
+                }
+            }
+        }
+
+        function finishScramble() {
+            if(!state.unlockedLevels.includes('meanings')) {
+                state.unlockedLevels.push('meanings');
+                const node = document.getElementById('node-meanings');
+                node.classList.remove('opacity-50', 'grayscale', 'pointer-events-none');
+                node.classList.add('animate__animated', 'animate__bounceIn');
+            }
+            updateSpeech("Amazing ordering skills! Now let's match definitions!");
+            triggerHaptic('success');
+            setTimeout(() => startMission('meanings'), 2000);
+        }
+
+        function renderMeanings() {
+            const progress = (state.meaningsIdx / mission4Vocabulary.length) * 100;
+            const bar = document.getElementById('meanings-progress-bar');
+            if(bar) bar.style.width = `${progress}%`;
+            
+            const txt = document.getElementById('meanings-progress-text');
+            if(txt) txt.innerText = `Definition ${state.meaningsIdx + 1}/${mission4Vocabulary.length}`;
+
+            if (state.meaningsIdx >= mission4Vocabulary.length) {
+                if(!state.unlockedLevels.includes('quiz')) {
+                    state.unlockedLevels.push('quiz');
+                    const node = document.getElementById('node-quiz');
+                    node.classList.remove('opacity-50', 'grayscale', 'pointer-events-none');
+                    node.classList.add('animate__animated', 'animate__bounceIn');
+                }
+                updateSpeech("Excellent! You unlocked the Final Castle Quiz!");
+                triggerHaptic('success');
+                setTimeout(() => startMission('quiz'), 2000);
+                return;
+            }
+
+            const current = mission4Vocabulary[state.meaningsIdx];
+            document.getElementById('meanings-definition').innerText = current.definition;
+            
+            let options = [current.word];
+            const pool = [...originalVocabulary, ...mission4Vocabulary].filter(v => v.word !== current.word);
+            while(options.length < 4) {
+                const rnd = pool[Math.floor(Math.random() * pool.length)].word;
+                if(!options.includes(rnd)) options.push(rnd);
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            const optionsContainer = document.getElementById('meanings-options');
+            optionsContainer.innerHTML = options.map(opt => {
+                const wordObj = [...originalVocabulary, ...mission4Vocabulary].find(w => w.word === opt);
+                return `
+                    <button onclick="checkMeaningAnswer('${opt.replace(/'/g, "\\'")}', this)" class="glass p-6 text-2xl font-bold-game text-indigo-700 btn-bounce uppercase flex items-center justify-center gap-3">
+                        <span class="text-3xl">${wordObj ? wordObj.icon : '❓'}</span>
+                        <span>${opt}</span>
+                    </button>
+                `;
+            }).join('');
+            
+            speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(current.definition);
+            utter.lang = 'en-US';
+            utter.rate = 0.85;
+            speechSynthesis.speak(utter);
+        }
+
+        function checkMeaningAnswer(answer, btn) {
+            const current = mission4Vocabulary[state.meaningsIdx];
+            const allBtns = btn.parentElement.querySelectorAll('button');
+            allBtns.forEach(b => b.style.pointerEvents = 'none');
+
+            if(answer === current.word) {
+                btn.classList.add('bg-green-400', 'text-white', 'border-green-500');
+                confetti({ particleCount: 15 });
+                showFloatingFeedback(); 
+                updateStars(2);
+                state.meaningsIdx++;
+                setTimeout(renderMeanings, 1200);
+            } else {
+                triggerHaptic('error');
+                btn.classList.add('bg-red-400', 'text-white', 'border-red-500', 'animate__animated', 'animate__shakeX');
+                
+                allBtns.forEach(b => {
+                    const btnText = b.querySelector('span:last-child').innerText;
+                    if(btnText === current.word) {
+                        b.classList.add('bg-green-200', 'border-green-400');
+                    }
+                });
+
+                state.meaningsIdx++;
+                setTimeout(renderMeanings, 1800);
+            }
+        }
+
+        function renderQuiz() {
+            const card = document.getElementById('quiz-card');
+            if(state.quizIdx >= state.currentVocab.length) { finishQuiz(); return; }
+            
+            const current = state.currentVocab[state.quizIdx];
+            let options = [current.word];
+            const others = [...originalVocabulary, ...mission4Vocabulary].filter(v => v.word !== current.word);
+            while(options.length < 4) {
+                const rnd = others[Math.floor(Math.random() * others.length)].word;
+                if(!options.includes(rnd)) options.push(rnd);
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            let comboHTML = '';
+            if(state.quizStreak >= 2) {
+                comboHTML = `<div class="absolute -top-6 left-1/2 -translate-x-1/2 bg-orange-500 text-white font-bold-game px-4 py-1 rounded-full animate__animated animate__heartBeat shadow-lg">🔥 STREAK x${state.quizStreak}</div>`;
+            }
+
+            card.innerHTML = `
+                ${comboHTML}
+                <div class="mb-4 text-indigo-600 font-bold uppercase text-xs">Question ${state.quizIdx + 1}/${state.currentVocab.length}</div>
+                <div class="text-9xl mb-4 animate__animated animate__zoomIn">${current.icon}</div>
+                <button onclick="playWord('${current.word.replace(/'/g, "\\'")}')" class="w-14 h-14 mx-auto mb-8 bg-white border-2 border-indigo-200 rounded-full flex items-center justify-center text-xl shadow-md btn-bounce hover:bg-indigo-50 transition-colors">🔊</button>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    ${options.map(opt => `
+                        <button onclick="checkQuizAnswer('${opt.replace(/'/g, "\\'")}', this)" class="glass p-6 text-3xl font-bold-game text-indigo-700 btn-bounce uppercase">${opt}</button>
+                    `).join('')}
+                </div>
+            `;
+            playWord(current.word);
+        }
+
+        function checkQuizAnswer(answer, btn) {
+            const current = state.currentVocab[state.quizIdx];
+            if(answer === current.word) {
+                state.quizCorrect++;
+                state.quizStreak++; 
+                btn.classList.add('bg-green-400', 'text-white', 'border-green-500');
+                confetti({ particleCount: 15 });
+                showFloatingFeedback(); 
+                if(state.quizStreak === 3 || state.quizStreak === 5 || state.quizStreak === 10) showComboFeedback(state.quizStreak);
+            } else {
+                state.quizStreak = 0; 
+                state.wrongQuizWords.add(current.word);
+                triggerHaptic('error');
+                btn.classList.add('bg-red-400', 'text-white', 'border-red-500', 'animate__animated', 'animate__shakeX');
+            }
+            state.quizIdx++;
+            const allBtns = btn.parentElement.querySelectorAll('button');
+            allBtns.forEach(b => b.style.pointerEvents = 'none');
+            setTimeout(renderQuiz, 1000);
+        }
+
+        function saveResultsToExcel(scorePercentage) {
+            const data = {
+                name: state.studentName,
+                grade: "3RD UNIT 22",
+                testResult: scorePercentage + "%",
+                date: new Date().toLocaleString()
+            };
+
+            fetch(ENDPOINT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            }).catch(err => console.error("Excel log error:", err));
+        }
+
+        function finishQuiz() {
+            state.finalScore = Math.round((state.quizCorrect / state.currentVocab.length) * 100);
+            const card = document.getElementById('quiz-card');
+            saveResultsToExcel(state.finalScore);
+
+            if(state.finalScore >= 80) {
+                triggerHaptic('success');
+                card.innerHTML = `
+                    <h2 class="text-5xl font-bold-game text-yellow-500 mb-6 animate__animated animate__tada">MISSION COMPLETE!</h2>
+                    <div class="text-9xl mb-8 animate__animated animate__bounceIn">🏆</div>
+                    <p class="text-2xl font-bold-game text-slate-600 mb-8">Final Score: ${state.finalScore}%</p>
+                    <div class="flex flex-col gap-4 max-w-sm mx-auto animate__animated animate__fadeInUp animate__delay-1s">
+                        <button onclick="generateCertificate(state.finalScore, state.studentName.toUpperCase())" class="glass px-8 py-4 text-xl font-bold-game bg-indigo-600 text-white btn-bounce uppercase shadow-[0_10px_20px_rgba(99,102,241,0.4)]">Get Diploma</button>
+                        <button onclick="restartGameQuest()" class="glass px-8 py-4 text-lg font-bold-game bg-slate-200 text-slate-700 btn-bounce uppercase">RESTART QUEST</button>
+                    </div>
+                `;
+                updateSpeech(`Congratulations ${state.studentName}!`);
+                confetti({ particleCount: 200, spread: 160, origin: { y: 0.6 } });
+            } else {
+                triggerHaptic('error');
+                runUFOAnimation(false);
+                card.innerHTML = `
+                    <h2 class="text-5xl font-bold-game text-red-500 mb-6">RETRY NEEDED!</h2>
+                    <div class="text-8xl mb-8">🛸💥</div>
+                    <p class="text-xl font-medium text-slate-600 mb-8">You got ${state.finalScore}%. You need 80% to pass.</p>
+                    <button onclick="goToReview()" class="glass px-8 py-4 text-xl font-bold-game bg-orange-500 text-white btn-bounce uppercase">Go to Review</button>
+                `;
+                updateSpeech("Let's review the words you missed!");
+            }
+        }
+
+        function goToReview() {
+            state.learnedWords.clear();
+            startMission('learn');
+        }
+
+        function restartGameQuest() {
+            state.quizIdx = 0; state.quizCorrect = 0; state.spellingIdx = 0; state.meaningsIdx = 0; state.scrambleIdx = 0; state.quizStreak = 0;
+            showSection('map');
+        }
+
+        function drawCuteStar(doc, cx, cy, r) {
+            doc.setFillColor(251, 191, 36); 
+            doc.triangle(cx, cy - r, cx - r/2, cy, cx + r/2, cy, 'F');
+            doc.triangle(cx, cy + r, cx - r/2, cy, cx + r/2, cy, 'F');
+        }
+
+        function generateCertificate(score, name) {
+            runUFOAnimation(true);
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('l', 'mm', 'a4');
+            const w = doc.internal.pageSize.getWidth();
+            const h = doc.internal.pageSize.getHeight();
+            
+            doc.setFillColor(255, 251, 235);
+            doc.rect(0, 0, w, h, 'F');
+            
+            doc.setDrawColor(99, 102, 241); 
+            doc.setLineWidth(4);
+            doc.roundedRect(8, 8, w - 16, h - 16, 8, 8, 'D');
+
+            doc.setDrawColor(244, 63, 94); 
+            doc.setLineWidth(1.5);
+            doc.roundedRect(12, 12, w - 24, h - 24, 6, 6, 'D');
+
+            drawCuteStar(doc, 22, 22, 7);
+            drawCuteStar(doc, w - 22, 22, 7);
+            drawCuteStar(doc, 22, h - 22, 7);
+            drawCuteStar(doc, w - 22, h - 22, 7);
+
+            const confettiColors = [[96, 165, 250], [244, 114, 182], [52, 211, 153], [251, 191, 36]];
+            const confettiPoints = [
+                {x: 35, y: 35, r: 2.5}, {x: w - 35, y: 35, r: 3},
+                {x: 45, y: h - 35, r: 4}, {x: w - 45, y: h - 35, r: 2},
+                {x: 20, y: 100, r: 3}, {x: w - 20, y: 110, r: 3.5},
+                {x: 80, y: 22, r: 2}, {x: w - 80, y: 22, r: 2.5}
+            ];
+            confettiPoints.forEach((p, idx) => {
+                const color = confettiColors[idx % confettiColors.length];
+                doc.setFillColor(color[0], color[1], color[2]);
+                doc.circle(p.x, p.y, p.r, 'F');
+            });
+
+            doc.setFillColor(99, 102, 241);
+            doc.roundedRect(w/2 - 95, 20, 190, 15, 4, 4, 'F');
+            
+            doc.setTextColor(255, 255, 255);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(24);
+            doc.text("SUPER WORD QUEST HERO", w/2, 30.5, { align: 'center' });
+            
+            doc.setTextColor(244, 63, 94);
+            doc.setFontSize(13);
+            doc.setFont("helvetica", "bold");
+            doc.text("FOOTPRINTS ENGLISH ACADEMY", w/2, 45, { align: 'center' });
+            
+            doc.setTextColor(71, 85, 105);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(12.5);
+            doc.text("This awesome diploma is proudly presented to", w/2, 57, { align: 'center' });
+            
+            doc.setTextColor(79, 70, 229); 
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(36);
+            doc.text(name, w/2, 72, { align: 'center' });
+            
+            doc.setFillColor(244, 114, 182); 
+            doc.rect(w/2 - 50, 75.5, 100, 1.2, 'F');
+            
+            doc.setTextColor(71, 85, 105);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(12.5);
+            doc.text("for successfully mastering the English cosmic vocabulary with stellar scores!", w/2, 85, { align: 'center' });
+            
+            doc.setFont("helvetica", "bold");
+            doc.setTextColor(15, 23, 42);
+            doc.text("THIRD GRADE • UNIT 22 ACADEMY CHALLENGE", w/2, 92, { align: 'center' });
+            
+            doc.setFillColor(239, 246, 255); 
+            doc.roundedRect(15, 101, w - 30, 34, 4, 4, 'F');
+            doc.setDrawColor(191, 219, 254); 
+            doc.setLineWidth(1);
+            doc.roundedRect(15, 101, w - 30, 34, 4, 4, 'D');
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10.5);
+            doc.setTextColor(30, 41, 59);
+            doc.text("⭐ 18 AMAZING ENGLISH WORDS MASTERED ⭐", w/2, 107.5, { align: 'center' });
+
+            const wordsList = [...originalVocabulary].map(v => v.word).join("   •   ");
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(8);
+            doc.setTextColor(79, 70, 229);
+            
+            const splitWords = doc.splitTextToSize(wordsList, w - 45);
+            doc.text(splitWords, w/2, 114.5, { align: 'center' });
+
+            const sealX = 60;
+            const sealY = 166;
+            
+            doc.setFillColor(244, 63, 94);
+            doc.triangle(sealX - 7, sealY + 11, sealX - 13, sealY + 28, sealX - 2, sealY + 26, 'F');
+            doc.triangle(sealX + 7, sealY + 11, sealX + 2, sealY + 26, sealX + 13, sealY + 28, 'F');
+
+            doc.setFillColor(217, 119, 6); 
+            doc.circle(sealX, sealY, 17, 'F');
+            doc.setFillColor(251, 191, 36); 
+            doc.circle(sealX, sealY, 14.5, 'F');
+
+            doc.setTextColor(120, 53, 4);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(8.5);
+            doc.text("EXPLORER", sealX, sealY - 1, { align: 'center' });
+            doc.text("AWARD", sealX, sealY + 2.5, { align: 'center' });
+
+            const scoreX = 237;
+            const scoreY = 166;
+
+            doc.setFillColor(245, 243, 255); 
+            doc.roundedRect(scoreX - 32, scoreY - 14, 64, 25, 5, 5, 'F');
+            doc.setDrawColor(167, 139, 250); 
+            doc.setLineWidth(1.5);
+            doc.roundedRect(scoreX - 32, scoreY - 14, 64, 25, 5, 5, 'D');
+
+            doc.setTextColor(109, 40, 217); 
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10);
+            doc.text("STREAK SCORE", scoreX, scoreY - 4, { align: 'center' });
+            
+            doc.setFontSize(21);
+            doc.setTextColor(244, 63, 94); 
+            doc.text(`${score}%`, scoreX, scoreY + 5.5, { align: 'center' });
+            
+            doc.save(`Diploma_${name}.pdf`);
+        }
+
+        function updateStars(n) {
+            state.stars += n;
+            const counter = document.getElementById('stars-count');
+            if(counter) {
+                counter.innerText = state.stars;
+                counter.classList.add('animate__animated', 'animate__heartBeat');
+                setTimeout(() => counter.classList.remove('animate__animated', 'animate__heartBeat'), 1000);
+            }
+        }
+
+        function createSparkles(el) {
+            if(!el) return;
+            const rect = el.getBoundingClientRect();
+            for(let i=0; i<6; i++) {
+                const s = document.createElement('div');
+                s.className = 'sparkle';
+                s.style.left = (rect.left + rect.width/2) + 'px';
+                s.style.top = (rect.top + rect.height/2) + 'px';
+                s.style.setProperty('--tx', (Math.random()-0.5) * 120 + 'px');
+                s.style.setProperty('--ty', (Math.random()-0.5) * 120 + 'px');
+                document.body.appendChild(s);
+                setTimeout(() => s.remove(), 800);
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key.toLowerCase() === 'u') {
+                e.preventDefault();
+                shortcutMasterSkip();
+            }
+        });
+
+        function shortcutMasterSkip() {
+            if (!state.studentName) {
+                updateSpeech("Please enter your name first!");
+                return;
+            }
+            confetti({ particleCount: 50, spread: 70, origin: { y: 0.5 } });
+            if (state.currentSection === 'map') {
+                if (state.unlockedLevels.includes('quiz')) startMission('quiz');
+                else if (state.unlockedLevels.includes('meanings')) startMission('meanings');
+                else if (state.unlockedLevels.includes('scramble')) startMission('scramble');
+                else if (state.unlockedLevels.includes('phrases')) startMission('phrases');
+                else if (state.unlockedLevels.includes('spelling')) startMission('spelling');
+                else startMission('learn');
+            } else if (state.currentSection === 'learn') {
+                originalVocabulary.forEach(v => state.learnedWords.add(v.word));
+                state.stars += originalVocabulary.length;
+                if (!state.unlockedLevels.includes('spelling')) state.unlockedLevels.push('spelling');
+                startMission('spelling');
+            } else if (state.currentSection === 'spelling') {
+                state.spellingIdx = originalVocabulary.length;
+                if (!state.unlockedLevels.includes('phrases')) {
+                    state.unlockedLevels.push('phrases');
+                }
+                renderSpelling(); 
+            } else if (state.currentSection === 'phrases') {
+                phrasesData.forEach(p => state.readPhrases.add(p.word));
+                state.stars += phrasesData.length * 2;
+                finishPhrases();
+            } else if (state.currentSection === 'scramble') {
+                state.scrambleIdx = state.scrambleQuestions.length;
+                if (!state.unlockedLevels.includes('meanings')) state.unlockedLevels.push('meanings');
+                finishScramble();
+            } else if (state.currentSection === 'meanings') {
+                state.meaningsIdx = mission4Vocabulary.length;
+                if (!state.unlockedLevels.includes('quiz')) state.unlockedLevels.push('quiz');
+                renderMeanings();
+            } else if (state.currentSection === 'quiz') {
+                state.quizIdx = state.currentVocab.length;
+                state.quizCorrect = state.currentVocab.length;
+                finishQuiz();
+            }
+            updateSpeech("Master Skip activated!");
+        }
+    </script>
+</body>
+</html>
